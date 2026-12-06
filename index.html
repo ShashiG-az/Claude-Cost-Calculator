@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude API Cost Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE work, dressed as an old ledger: parchment double-rule frame, Fell type for headings
+   was: a money tool shown to colleagues on LinkedIn, newspaper-graphics calm
+   IDEA an auditor's cost sheet: inputs on the left, the bill on the right
+   PICTURE the live monthly bill on a yellow slab, model-vs-model bars, cost breakdown strip
+   COLOUR white / ink #101418, one warm yellow slab #ffd84a, slate for quiet marks; night #101418
+   TYPE Manrope 800 for figures, Manrope 400-700 for text
+   LAYOUT laptop: controls left, sticky bill right; phone: title, bill, controls with slim sticky total */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6673,#9aa5b1);--line:light-dark(#e3e6ea,#2a323b);--track:light-dark(#dfe3e8,#2f3842);--soft:light-dark(#f4f6f8,#171d23);--y:#ffd84a;--sl:light-dark(#aab4be,#56616d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{position:relative;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,34px)}
+:root{--sep:light-dark(#7a4e24,#c9a073)}
+.frame{position:absolute;inset:14px;pointer-events:none;z-index:20;border:4px double var(--sep);border-radius:3px;box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 5px var(--sep)}
+.frame i{position:absolute;width:22px;height:22px;border:2px solid var(--sep);background:var(--bg);transform:rotate(45deg)}
+.frame i::after{content:"";position:absolute;inset:5px;background:var(--sep)}
+.frame i:nth-child(1){top:-13px;left:-13px}.frame i:nth-child(2){top:-13px;right:-13px}.frame i:nth-child(3){bottom:-13px;left:-13px}.frame i:nth-child(4){bottom:-13px;right:-13px}
+.head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.mark{flex:none;width:clamp(300px,34vw,440px);height:auto;aspect-ratio:440/290;color:var(--sep);filter:drop-shadow(0 6px 8px rgba(80,50,20,.18))}
+:root{--paper:light-dark(#f7e9c8,#33281d);--paper2:light-dark(#e9cf9b,#271e15);--paper3:light-dark(#d6b57a,#1d160f)}
+@media(max-width:820px){.head{flex-direction:column-reverse;align-items:stretch}.mark{width:min(100%,420px);align-self:center}}
+.rs{text-align:center;margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}
+h1{font-family:'IM Fell English SC',Georgia,serif;font-size:clamp(34px,4.8vw,52px);line-height:1.05;letter-spacing:0;margin:0 0 10px;font-weight:400;color:var(--sep);text-wrap:balance}
+.lede{margin:0;color:var(--mut);max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
+h2,.models legend,.slab .lab{font-family:'IM Fell English',Georgia,serif;font-weight:400}
+h2{font-size:21px;margin:0 0 4px;color:var(--sep)}
+.models legend{font-size:19px;color:var(--sep)}
+.slab .lab{font-size:18px}
+.group{border-top:1px solid var(--line);padding:18px 0 6px}
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0;margin:0 0 14px}
+.models.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.models.two small{white-space:normal}
+.uc{margin:4px 0 8px}
+.row[hidden],.cap[hidden]{display:none}
+.link.solo{border-left:0;padding-left:0;margin:0}
+.models legend{font-weight:700;margin-bottom:8px;padding:0}
+.models label{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:44px;background:var(--soft)}
+.models input{position:absolute;opacity:0;pointer-events:none}
+.models b{display:block;font-size:16px}
+.models small{color:var(--mut);font-size:13px;white-space:nowrap}
+.models label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.models label:has(input:checked) small{color:inherit;opacity:.8}
+.models label:has(input:focus-visible){outline:2px solid var(--y);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.presets button,.btn{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.presets button:hover,.btn:hover{border-color:var(--ink)}
+.presets button[aria-pressed=true]{background:var(--y);color:#101418;border-color:var(--y)}
+.row{padding:4px 0}
+.row .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row label{font-size:15px}
+.row output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 6px;border-radius:6px;transition:background .5s}
+.row.moved output{background:var(--y);color:#101418;transition:none}
+.link{border-left:3px solid var(--y);padding-left:14px;margin:6px 0 10px}
+.link .cap{font-size:13px;color:var(--mut);margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--bg);border:3px solid var(--ink);margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--bg);border:3px solid var(--ink)}
+input[type=range]:focus-visible{outline:2px solid var(--y);outline-offset:2px;border-radius:6px}
+.result{position:sticky;top:16px}
+.slab{background:var(--y);color:#101418;border-radius:14px;padding:clamp(18px,3vw,28px)}
+.slab .lab{font-size:15px;font-weight:600;margin:0}
+.figs{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-end}
+.big{font-size:clamp(40px,6.4vw,68px);font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mid{font-size:clamp(26px,3.4vw,36px);font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.slab .meta{margin:14px 0 0;font-size:14px;border-top:1px solid rgba(16,20,24,.2);padding-top:10px;display:flex;flex-wrap:wrap;gap:4px 18px}
+.slab .meta span{white-space:nowrap}
+.block{margin-top:22px}
+.cmp{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px 12px;align-items:center;margin-top:10px}
+.cmp button{all:unset;cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center}
+.cmp button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.bar{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sl);border-radius:4px;transition:width .35s ease}
+.cmp .on i{background:var(--ink)}
+.cmp .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-size:15px}
+.find{margin:10px 0 0;font-size:15px}
+.strip{display:flex;height:22px;border-radius:4px;overflow:hidden;margin-top:10px;background:var(--soft)}
+.strip i{display:block;height:100%;transition:width .35s ease}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.keys li{white-space:nowrap}
+.keys s{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;text-decoration:none}
+.note{font-size:13px;color:var(--mut);margin:16px 0 0}
+.warn{font-size:14px;margin:10px 0 0;padding:8px 12px;border-radius:8px;background:var(--soft)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.actions .msg{font-size:14px;color:var(--mut)}
+.mini{display:none}
+footer{font-size:13px;color:var(--mut)}
+footer .wrap{border-top:1px solid var(--line);padding-top:16px}
+footer a{color:inherit}
+@media(max-width:899px){
+.rs{margin-top:4px}
+.grid{grid-template-columns:minmax(0,1fr)}
+.result{position:static;order:-1}
+.mini{display:flex;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:0 0 10px 10px;font-weight:700;font-variant-numeric:tabular-nums;margin:0 0 6px}
+.mini span{white-space:nowrap}
+}
+@media(max-width:480px){.models{grid-template-columns:minmax(0,1fr)}.models label{display:flex;justify-content:space-between;align-items:center}}
+@media(prefers-reduced-motion:reduce){.bar i,.strip i,.row output{transition:none}}
+</style>
+</head>
+<body>
+<div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<header class="band"><div class="wrap head"><div>
+<h1>What will Claude cost you?</h1>
+<p class="lede">Pick a model, drag the sliders, and see the monthly and yearly API bill. Linked sliders move together: change requests per day and users per day adjust to match.</p>
+</div>
+<svg class="mark" viewBox="0 0 440 290" role="img" aria-label="Claude Cost Calculator">
+<defs>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--paper)"/><stop offset="1" style="stop-color:var(--paper2)"/></linearGradient>
+<linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--paper2)"/><stop offset=".45" style="stop-color:var(--paper)"/><stop offset="1" style="stop-color:var(--paper3)"/></linearGradient>
+<path id="fl" d="M0 0c14-10 30-10 40 0s26 10 40 0M40 0c-4-8 2-14 8-10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</defs>
+<path d="M52 24c40-8 80 6 168 0s128-8 168 0v242c-40 8-80-6-168 0s-128 8-168 0z" fill="url(#pg)" stroke="currentColor" stroke-width="2"/>
+<path d="M70 42c36-6 72 4 150 0s114-6 150 0v206c-36 6-72-4-150 0s-114 6-150 0z" fill="none" stroke="currentColor" stroke-width="1"/>
+<path d="M76 48c34-5 68 3 144 0s110-5 144 0v194c-34 5-68-3-144 0s-110 5-144 0z" fill="none" stroke="currentColor" stroke-width=".6" opacity=".6"/>
+<g stroke="currentColor" stroke-width="2"><rect x="24" y="10" width="36" height="270" rx="16" fill="url(#rg)"/><rect x="380" y="10" width="36" height="270" rx="16" fill="url(#rg)"/></g>
+<g fill="var(--paper3)" stroke="currentColor" stroke-width="1.6"><ellipse cx="42" cy="18" rx="17" ry="7"/><ellipse cx="42" cy="272" rx="17" ry="7"/><ellipse cx="398" cy="18" rx="17" ry="7"/><ellipse cx="398" cy="272" rx="17" ry="7"/></g>
+<g fill="currentColor"><ellipse cx="42" cy="18" rx="5" ry="2.4"/><ellipse cx="42" cy="272" rx="5" ry="2.4"/><ellipse cx="398" cy="18" rx="5" ry="2.4"/><ellipse cx="398" cy="272" rx="5" ry="2.4"/></g>
+<g fill="currentColor" text-anchor="middle" font-family="'UnifrakturMaguntia','IM Fell English SC',Georgia,serif">
+<text x="220" y="104" font-size="64">Claude</text>
+<text x="220" y="170" font-size="60">Cost</text>
+<text x="220" y="232" font-size="48">Calculator</text>
+</g>
+<use href="#fl" x="100" y="122"/><use href="#fl" x="340" y="122" transform="translate(680 0) scale(-1 1)" /><circle cx="220" cy="122" r="3" fill="currentColor"/>
+<use href="#fl" x="100" y="186"/><use href="#fl" x="340" y="186" transform="translate(680 0) scale(-1 1)"/><circle cx="220" cy="186" r="3" fill="currentColor"/>
+</svg>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+<section class="controls" aria-label="Inputs">
+<div class="mini" aria-hidden="true"><span id="mM">$0 / mo</span><span id="mY">$0 / yr</span></div>
+<fieldset class="models two" id="aud"><legend>Who's using it</legend>
+<label><input type="radio" name="aud" id="a-ind" value="ind"><b>Individual</b><small>One person, personal projects</small></label>
+<label><input type="radio" name="aud" id="a-ent" value="ent"><b>Enterprise</b><small>Teams, products, customers</small></label>
+</fieldset>
+<fieldset class="models" id="models"><legend>Model</legend></fieldset>
+<h2 class="uc">Your Usecase</h2>
+<div class="presets" id="presets" aria-label="Your Usecase"></div>
+
+<div class="group">
+<h2>Traffic</h2>
+<div class="link"><p class="cap" id="cap1">Linked: users × requests per user = requests per day</p><div id="g1"></div></div>
+<div id="g2"></div>
+</div>
+<div class="group">
+<h2>Tokens per request</h2>
+<div class="link"><p class="cap">Linked: input tokens × cache hit rate = cached tokens</p><div id="g3"></div></div>
+<div id="g4"></div>
+</div>
+<div class="group">
+<h2>Discounts</h2>
+<div id="g5"></div>
+</div>
+</section>
+
+<section class="result" aria-live="polite">
+<div class="rs"><button class="btn" id="reset" type="button">Reset</button></div>
+<div class="slab">
+<div class="figs">
+<div><p class="lab">Monthly cost</p><div class="big" id="mon">$0</div></div>
+<div><p class="lab">Yearly cost</p><div class="mid" id="yr">$0</div></div>
+</div>
+<p class="meta"><span id="per">$0 per request</span><span id="rqm">0 requests / month</span><span id="mname">Sonnet 5.5</span></p>
+</div>
+
+<div class="block">
+<h2>Same workload on each model</h2>
+<div class="cmp" id="cmp"></div>
+<p class="find" id="find"></p>
+</div>
+
+<div class="block">
+<h2>Where the money goes</h2>
+<div class="strip" id="strip"></div>
+<ul class="keys" id="keys"></ul>
+</div>
+<p class="warn" id="warn" hidden></p>
+
+<div class="actions"><button class="btn" id="copy" type="button">Copy summary</button><span class="msg" id="msg"></span></div>
+<p class="note">Estimates use list prices in USD per million tokens. Cached tokens are billed as cache reads, assuming the prompt cache is already warm; occasional cache writes (1.25× input) are left out. Batch requests get 50% off. Taxes and enterprise discounts aren't included.</p>
+</section>
+</div></main>
+
+<footer class="band"><div class="wrap">Prices from Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing page</a>, checked December 2026. Haiku 5.5 prompts over 100K tokens bill at 5× its base rates.</div></footer>
+
+<script>
+{
+const MODELS=[
+ {k:'opus',n:'Opus 5.5',i:4,o:20,r:.2},
+ {k:'sonnet',n:'Sonnet 5.5',i:2,o:10,r:.1},
+ {k:'haiku',n:'Haiku 5.5',i:.1,o:.5,r:.01,long:{i:.5,o:2.5,r:.05}}
+];
+const DEF={aud:'ind',model:'sonnet',users:2000,rpu:5,reqDay:10000,days:30,input:3000,cache:70,cached:2100,output:400,batch:0};
+const SETS={
+ ent:[
+  {n:'Support chatbot',v:{users:2000,rpu:5,days:30,input:3000,cache:70,output:400,batch:0}},
+  {n:'RAG assistant',v:{users:500,rpu:10,days:22,input:20000,cache:30,output:800,batch:0}},
+  {n:'Coding agent',v:{users:50,rpu:40,days:22,input:80000,cache:85,output:3000,batch:0}},
+  {n:'Nightly doc batch',v:{users:10,rpu:500,days:30,input:15000,cache:50,output:1500,batch:100}}
+ ],
+ ind:[
+  {n:'Coding helper',v:{users:1,rpu:25,days:20,input:50000,cache:80,output:1600,batch:0}},
+  {n:'Writing assistant',v:{users:1,rpu:20,days:30,input:4000,cache:40,output:1200,batch:0}},
+  {n:'Research & summaries',v:{users:1,rpu:15,days:22,input:30000,cache:20,output:1500,batch:0}},
+  {n:'Personal automation',v:{users:1,rpu:200,days:30,input:5000,cache:50,output:500,batch:100}}
+ ]
+};
+const S={...DEF};
+const PRE=()=>SETS[S.aud];
+const n0=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,'')+'M':v>=1e4?Math.round(v/1e3)+'K':Math.round(v).toLocaleString('en-US');
+const sig=v=>{if(v<100)return Math.round(v);const p=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/p)*p};
+const C={
+ users:{g:'g1',l:'Users per day',min:1,max:1e5,log:1,f:n0,r:sig},
+ rpu:{g:'g1',l:'Requests per user per day',min:1,max:500,log:1,f:v=>v<10?v.toFixed(1).replace(/\.0$/,''):Math.round(v),r:v=>v<10?Math.round(v*10)/10:Math.round(v)},
+ reqDay:{g:'g1',l:'Requests per day',min:1,max:2e7,log:1,f:n0,r:sig},
+ days:{g:'g2',l:'Active days per month',min:1,max:31,f:v=>v,r:Math.round},
+ input:{g:'g3',l:'Input tokens',min:100,max:400000,log:1,f:n0,r:sig},
+ cache:{g:'g3',l:'Cache hit rate',min:0,max:95,f:v=>v+'%',r:Math.round},
+ cached:{g:'g3',l:'Cached tokens',min:0,max:2850,f:n0,r:Math.round},
+ output:{g:'g4',l:'Output tokens',min:10,max:64000,log:1,f:n0,r:sig},
+ batch:{g:'g5',l:'Share sent through Batch API (50% off)',min:0,max:100,f:v=>v+'%',r:Math.round}
+};
+const $=id=>document.getElementById(id);
+const money=v=>v>=1e7?'$'+(v/1e6).toFixed(1)+'M':v>=100?'$'+Math.round(v).toLocaleString('en-US'):v>=1?'$'+v.toFixed(2):v>=.01?'$'+v.toFixed(3):'$'+v.toFixed(5);
+
+$('models').insertAdjacentHTML('beforeend',MODELS.map(m=>`<label><input type="radio" name="model" id="m-${m.k}" value="${m.k}"><b>${m.n}</b><small>$${m.i} in · $${m.o} out / MTok</small></label>`).join(''));
+function drawPresets(){$('presets').innerHTML=PRE().map((p,i)=>`<button type="button" data-p="${i}" aria-pressed="false">${p.n.replace('&','&amp;')}</button>`).join('')}
+drawPresets();
+for(const k in C){$(C[k].g).insertAdjacentHTML('beforeend',`<div class="row" id="r-${k}"><div class="top"><label for="s-${k}">${C[k].l}</label><output id="o-${k}" for="s-${k}"></output></div><input type="range" id="s-${k}" min="0" max="1000" step="1"></div>`)}
+
+const pos=(k,v)=>{const c=C[k];if(c.max===c.min)return 0;const p=c.log?1000*Math.log(v/c.min)/Math.log(c.max/c.min):1000*(v-c.min)/(c.max-c.min);return Math.max(0,Math.min(1000,p))};
+const val=(k,p)=>{const c=C[k];const v=c.log?c.min*Math.pow(c.max/c.min,p/1000):c.min+(c.max-c.min)*p/1000;return Math.max(c.min,Math.min(c.max,c.r(v)))};
+
+function link(k){
+ if(S.aud==='ind')S.users=1;
+ if(k==='users'||k==='rpu')S.reqDay=Math.round(S.users*S.rpu);
+ if(k==='reqDay'){
+  if(S.aud==='ind'){S.rpu=C.rpu.r(Math.max(1,Math.min(500,S.reqDay)));S.reqDay=Math.round(S.rpu)}
+  else{let r=S.reqDay/S.users;if(r>500){S.users=Math.min(1e5,Math.ceil(S.reqDay/500));r=S.reqDay/S.users}if(r<1){S.users=Math.max(1,Math.round(S.reqDay));r=S.reqDay/S.users}S.rpu=C.rpu.r(Math.max(1,Math.min(500,r)))}
+ }
+ if(k==='input'||k==='cache')S.cached=Math.round(S.input*S.cache/100);
+ if(k==='cached'){S.cached=Math.min(S.cached,Math.round(S.input*.95));S.cache=Math.round(100*S.cached/S.input)}
+ C.cached.max=Math.round(S.input*.95);
+}
+
+const timers={};
+function sync(skip){
+ for(const k in C){
+  const el=$('s-'+k),p=pos(k,S[k]);
+  if(k!==skip){const old=+el.value;el.value=Math.round(p);if(skip&&Math.abs(old-Math.round(p))>2){const r=$('r-'+k);r.classList.add('moved');clearTimeout(timers[k]);timers[k]=setTimeout(()=>r.classList.remove('moved'),450)}}
+  el.style.setProperty('--p',(p/10)+'%');
+  $('o-'+k).textContent=C[k].f(S[k]);
+ }
+ $('m-'+S.model).checked=true;
+ $('a-'+S.aud).checked=true;
+ const ind=S.aud==='ind';
+ $('r-users').hidden=ind;
+ $('r-reqDay').hidden=ind;
+ $('cap1').hidden=ind;
+ $('cap1').parentElement.classList.toggle('solo',ind);
+ $('r-rpu').querySelector('label').textContent=ind?'Requests you send per day':'Requests per user per day';
+ render();
+}
+
+function cost(m){
+ const p=m.long&&S.input>100000?m.long:m;
+ const d=1-.5*S.batch/100;
+ const fresh=(S.input-S.cached)*p.i/1e6*d,read=S.cached*p.r/1e6*d,out=S.output*p.o/1e6*d;
+ const per=fresh+read+out,mon=per*S.reqDay*S.days;
+ return{fresh,read,out,per,mon,yr:mon*12};
+}
+
+function render(){
+ const m=MODELS.find(x=>x.k===S.model),c=cost(m);
+ $('mon').textContent=money(c.mon);$('yr').textContent=money(c.yr);
+ $('mM').textContent=money(c.mon)+' / mo';$('mY').textContent=money(c.yr)+' / yr';
+ $('per').textContent=money(c.per)+' per request';
+ $('rqm').textContent=n0(S.reqDay*S.days)+' requests / month';
+ $('mname').textContent='Claude '+m.n;
+ const all=MODELS.map(x=>({m:x,c:cost(x)})),mx=Math.max(...all.map(a=>a.c.mon))||1;
+ $('cmp').innerHTML=all.map(a=>`<button type="button" data-m="${a.m.k}" aria-label="Select ${a.m.n}">${a.m.n}</button><div class="bar ${a.m.k===S.model?'on':''}"><i style="width:${Math.max(.6,100*a.c.mon/mx)}%"></i></div><div class="v">${money(a.c.mon)}/mo</div>`).join('');
+ const lo=all.reduce((a,b)=>b.c.mon<a.c.mon?b:a),hi=all.reduce((a,b)=>b.c.mon>a.c.mon?b:a);
+ $('find').textContent=lo.c.mon>0?`${hi.m.n} costs ${(hi.c.mon/lo.c.mon).toFixed(hi.c.mon/lo.c.mon<10?1:0)}× as much as ${lo.m.n} for this workload. Pick the cheapest model that passes your evals.`:'';
+ const parts=[{n:'Fresh input',v:c.fresh,col:'var(--ink)'},{n:'Cache reads',v:c.read,col:'#ffd84a'},{n:'Output',v:c.out,col:'var(--sl)'}],t=c.per||1;
+ $('strip').innerHTML=parts.map(p=>`<i style="width:${100*p.v/t}%;background:${p.col}"></i>`).join('');
+ $('keys').innerHTML=parts.map(p=>`<li><s style="background:${p.col}"></s>${p.n} ${Math.round(100*p.v/t)}% · ${money(p.v*S.reqDay*S.days)}/mo</li>`).join('');
+ const w=$('warn');
+ if(S.input>100000&&S.model==='haiku'){w.hidden=false;w.textContent='Prompts over 100K tokens bill Haiku 5.5 at 5× its base rates, so it loses much of its price edge at this size.'}else w.hidden=true;
+}
+
+for(const k in C){$('s-'+k).addEventListener('input',e=>{S[k]=val(k,+e.target.value);link(k);clearPreset();sync(k)})}
+$('models').addEventListener('change',e=>{S.model=e.target.value;render()});
+function applyPreset(i){Object.assign(S,PRE()[i].v);link('users');link('input');drawPresets();$('presets').children[i].setAttribute('aria-pressed','true')}
+$('aud').addEventListener('change',e=>{S.aud=e.target.value;applyPreset(0);sync('none')});
+$('cmp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.model=b.dataset.m;sync()}});
+function clearPreset(){document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed','false'))}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(+b.dataset.p);sync('none')});
+$('reset').addEventListener('click',()=>{Object.assign(S,DEF);applyPreset(0);sync()});
+$('copy').addEventListener('click',()=>{
+ const m=MODELS.find(x=>x.k===S.model),c=cost(m);
+ const t=`Claude ${m.n}: ${n0(S.reqDay)} requests/day, ${n0(S.input)} input + ${n0(S.output)} output tokens each, ${S.cache}% cached, ${S.batch}% batch → ${money(c.mon)}/month, ${money(c.yr)}/year.`;
+ const ok=()=>{$('msg').textContent='Copied'};const no=()=>{$('msg').textContent=t};
+ try{navigator.clipboard.writeText(t).then(ok,no)}catch(err){no()}
+});
+
+applyPreset(0);
+sync();
+}
+</script>
+</body>
+</html>
