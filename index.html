@@ -33,6 +33,7 @@ body{position:relative;min-height:100vh;background:var(--bg);color:var(--ink);fo
 .wrap{max-width:1240px;margin:0 auto}
 header.band{padding-bottom:8px}
 h1{font-family:'IM Fell English SC',Georgia,serif;font-size:clamp(34px,4.8vw,52px);line-height:1.05;letter-spacing:0;margin:0 0 10px;font-weight:400;color:var(--sep);text-wrap:balance}
+.by{margin:0 0 8px;font-size:15px;color:var(--mut)}.by a{color:var(--sep);font-weight:700}
 .lede{margin:0;color:var(--mut);max-width:62ch}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
 h2,.models legend,.slab .lab{font-family:'IM Fell English',Georgia,serif;font-weight:400}
@@ -117,6 +118,7 @@ footer a{color:inherit}
 <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header class="band"><div class="wrap head"><div>
 <h1>What will Claude cost you?</h1>
+<p class="by">Built by <b>Shashi Ganesan</b> · <a href="https://github.com/ShashiG-az">GitHub profile</a></p>
 <p class="lede">Pick a model, drag the sliders, and see the monthly and yearly API bill. Linked sliders move together: change requests per day and users per day adjust to match.</p>
 </div>
 <svg class="mark" viewBox="0 0 440 290" role="img" aria-label="Claude Cost Calculator">
@@ -196,7 +198,7 @@ footer a{color:inherit}
 </section>
 </div></main>
 
-<footer class="band"><div class="wrap">Prices from Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing page</a>, checked December 2026. Haiku 5.5 prompts over 100K tokens bill at 5× its base rates.</div></footer>
+<footer class="band"><div class="wrap">Built by Shashi Ganesan · <a href="https://github.com/ShashiG-az">github.com/ShashiG-az</a><br>Prices from Anthropic's <a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude API pricing page</a>, checked December 2026. Haiku 5.5 prompts over 100K tokens bill at 5× its base rates.</div></footer>
 
 <script>
 {
